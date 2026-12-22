@@ -41,7 +41,9 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Vista previa** de la siguiente pieza.
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
-- **Pausa** y **Game Over** con opción de reinicio.
+- **Menú de pausa**: reanudar, reiniciar, ver controles y elegir el nivel inicial (1–10) de la próxima partida.
+- **Records locales**: top 5 con nombre, mejor combo y máximo de líneas, guardados en `localStorage`.
+- **Skins**: Retro, Neon, Pastel y Pixel art, con tema claro/oscuro (Neon siempre oscuro).
 
 ---
 
@@ -84,13 +86,13 @@ Después abre `http://localhost:8000` en el navegador.
 | `↑` o `X` | Rotar la pieza en sentido horario |
 | `↓`       | Soft drop (bajar más rápido)      |
 | `Espacio` | Hard drop (caída instantánea)     |
-| `P`       | Pausar / reanudar                 |
+| `P` o `Esc` | Abrir / cerrar el menú de pausa |
 
 ---
 
 ## Cómo funciona
 
-El juego se compone de tres archivos que cooperan:
+El núcleo son tres archivos; cada extra añade su par `.js` + `.css` (`skins`, `records`, `pause`) y se engancha a `game.js` mediante eventos (`on`).
 
 ### 1. `index.html`
 
@@ -98,7 +100,7 @@ Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
-- Un overlay para los estados **PAUSA** y **GAME OVER**.
+- Overlays para la pantalla de inicio, la **PAUSA** y el **GAME OVER**.
 
 ### 2. `style.css`
 
@@ -136,6 +138,8 @@ init()
    keydown → mover / rotar / soft-drop / hard-drop / pausa
 ```
 
+Al cargar la página, `boot()` muestra la pantalla de inicio; el botón **Jugar** llama a `init()`.
+
 Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over**.
 
 ---
@@ -157,8 +161,11 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 ```
 03-tetris/
 ├── index.html      # Estructura del DOM y canvas
-├── style.css       # Estilos del juego (dark theme)
-├── game.js         # Toda la lógica del Tetris (~300 líneas)
+├── style.css       # Estilos base y tema claro/oscuro
+├── game.js         # Lógica del Tetris y puntos de extensión
+├── skins.js/.css   # Selector de skins
+├── records.js/.css # Records y pantalla de inicio
+├── pause.js/.css   # Menú de pausa
 └── README.md
 ```
 
