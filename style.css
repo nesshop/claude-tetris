@@ -181,8 +181,12 @@ kbd {
   color: var(--accent);
 }
 
-#restart-btn {
-  margin-top: 8px;
+.overlay-box .hidden {
+  display: none;
+}
+
+.overlay-box button {
+  min-width: 180px;
   background: var(--accent);
   color: var(--btn-text);
   border: none;
@@ -195,8 +199,42 @@ kbd {
   transition: background 0.15s;
 }
 
-#restart-btn:hover {
+.overlay-box button:hover {
   background: var(--accent-hover);
+}
+
+.overlay-box button:focus-visible,
+.overlay-box select:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.pause-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+}
+
+.start-level {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.start-level select {
+  background: var(--kbd-bg);
+  color: var(--text);
+  border: 1px solid var(--kbd-border);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font: inherit;
+}
+
+.hint {
+  font-size: 11px;
+  color: var(--muted);
 }
 
 /* ---- Toggle de tema ---- */
