@@ -28,6 +28,11 @@ const PIECES = [
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
 
+const RECORDS_KEY = 'tetris.records';
+const MAX_RECORDS = 5;
+const MAX_NAME = 12;
+const DEFAULT_NAME = 'Anónimo';
+
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
 const nextCanvas = document.getElementById('next-canvas');
@@ -46,6 +51,13 @@ const pauseControls = document.getElementById('pause-controls');
 const startLevelSelect = document.getElementById('start-level');
 const themeToggle = document.getElementById('theme-toggle');
 const themeLabel = document.getElementById('theme-label');
+const overlayHighlight = document.getElementById('overlay-highlight');
+const nameForm = document.getElementById('name-form');
+const nameInput = document.getElementById('name-input');
+const recordsPanel = document.getElementById('records');
+const recordsList = document.getElementById('records-list');
+const recordsStats = document.getElementById('records-stats');
+const resetRecordsBtn = document.getElementById('reset-records-btn');
 
 let gridColor = '#22222e';
 
@@ -65,6 +77,108 @@ let ignoreRepeat; // descarta el autorepeat de teclas que venían pulsadas desde
 
 function speedFor(lvl) {
   return Math.max(100, 1000 - (lvl - 1) * 90);
+}
+
+// combo: piezas consecutivas que limpian al menos una línea
+let started = false, combo, maxCombo;
+// entrada del top creada en la partida recién terminada (null si no entró)
+let currentEntry = null;
+let records = loadRecords();
+
+function emptyRecords() {
+  return { top: [], bestCombo: 0, maxLines: 0 };
+}
+
+// localStorage puede no estar disponible o contener datos corruptos
+function loadRecords() {
+  const result = emptyRecords();
+  try {
+    const data = JSON.parse(localStorage.getItem(RECORDS_KEY));
+    const count = v => Number.isInteger(v) && v > 0 ? v : 0;
+    result.bestCombo = count(data?.bestCombo);
+    result.maxLines = count(data?.maxLines);
+    if (Array.isArray(data?.top)) {
+      result.top = data.top
+        .filter(e => e && Number.isFinite(e.score) && e.score > 0)
+        .map(e => ({ name: cleanName(e.name), score: e.score }))
+        .sort((a, b) => b.score - a.score)
+        .slice(0, MAX_RECORDS);
+    }
+  } catch {
+    // sin datos válidos: se empieza de cero
+  }
+  return result;
+}
+
+function saveRecords() {
+  try {
+    localStorage.setItem(RECORDS_KEY, JSON.stringify(records));
+  } catch {
+    // sin almacenamiento los récords duran lo que dure la página
+  }
+}
+
+function cleanName(name) {
+  return (typeof name === 'string' && name.trim().slice(0, MAX_NAME)) || DEFAULT_NAME;
+}
+
+// guarda la partida terminada y devuelve su entrada en el top, o null
+function registerGame() {
+  records.bestCombo = Math.max(records.bestCombo, maxCombo);
+  records.maxLines = Math.max(records.maxLines, lines);
+  let entry = { name: DEFAULT_NAME, score };
+  // en caso de empate queda por delante la puntuación más antigua
+  let pos = records.top.findIndex(e => score > e.score);
+  if (pos === -1) pos = records.top.length;
+  if (score > 0 && pos < MAX_RECORDS) {
+    records.top.splice(pos, 0, entry);
+    records.top.length = Math.min(records.top.length, MAX_RECORDS);
+  } else {
+    entry = null;
+  }
+  saveRecords();
+  return entry;
+}
+
+function addCell(row, className, text) {
+  const span = document.createElement('span');
+  span.className = className;
+  span.textContent = text;
+  row.appendChild(span);
+}
+
+function renderRecords() {
+  recordsList.textContent = '';
+  records.top.forEach((entry, i) => {
+    const row = document.createElement('li');
+    if (entry === currentEntry) row.className = 'current';
+    addCell(row, 'rank', `${i + 1}.`);
+    addCell(row, 'name', entry.name);
+    addCell(row, 'points', entry.score.toLocaleString());
+    recordsList.appendChild(row);
+  });
+  if (!records.top.length) {
+    const row = document.createElement('li');
+    row.className = 'empty';
+    row.textContent = 'Sin récords todavía';
+    recordsList.appendChild(row);
+  }
+  recordsStats.textContent = `Mejor combo: ${records.bestCombo} · Máx. líneas: ${records.maxLines}`;
+}
+
+// overlay común a inicio, pausa y game over
+function showOverlay(title, text, { button = 'Reiniciar', showRecords = true, isPause = false } = {}) {
+  overlayTitle.textContent = title;
+  overlayScore.textContent = text;
+  restartBtn.textContent = button;
+  recordsPanel.classList.toggle('hidden', !showRecords);
+  overlayHighlight.classList.add('hidden');
+  nameForm.classList.add('hidden');
+  if (showRecords) renderRecords();
+  resumeBtn.classList.toggle('hidden', !isPause);
+  pauseOptions.classList.toggle('hidden', !isPause);
+  setControlsVisible(false);
+  overlay.classList.remove('hidden');
 }
 
 function createBoard() {
@@ -135,6 +249,7 @@ function clearLines() {
     dropInterval = speedFor(level);
     updateHUD();
   }
+  return cleared;
 }
 
 function ghostY() {
@@ -162,7 +277,8 @@ function softDrop() {
 
 function lockPiece() {
   merge();
-  clearLines();
+  combo = clearLines() ? combo + 1 : 0;
+  maxCombo = Math.max(maxCombo, combo);
   spawn();
 }
 
@@ -250,17 +366,15 @@ function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
   draw(); // tablero final (en caída dura no habría otro repintado)
-  overlayTitle.textContent = 'GAME OVER';
-  overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
-  showOverlay(false);
-}
-
-// el overlay es común: las opciones de pausa se ocultan en game over
-function showOverlay(isPause) {
-  resumeBtn.classList.toggle('hidden', !isPause);
-  pauseOptions.classList.toggle('hidden', !isPause);
-  setControlsVisible(false);
-  overlay.classList.remove('hidden');
+  currentEntry = registerGame();
+  showOverlay('GAME OVER', `Puntuación: ${score.toLocaleString()}`);
+  if (currentEntry) {
+    overlayHighlight.textContent = `¡Entras en el top 5! Puesto ${records.top.indexOf(currentEntry) + 1}`;
+    overlayHighlight.classList.remove('hidden');
+    nameInput.value = '';
+    nameForm.classList.remove('hidden');
+    nameInput.focus();
+  }
 }
 
 function hideOverlay() {
@@ -280,9 +394,7 @@ function togglePause() {
   paused = !paused;
   cancelAnimationFrame(animId);
   if (paused) {
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    showOverlay(true);
+    showOverlay('PAUSA', '', { showRecords: false, isPause: true });
     resumeBtn.focus();
   } else {
     hideOverlay();
@@ -318,6 +430,10 @@ function init() {
   level = startLevel;
   paused = false;
   gameOver = false;
+  started = true;
+  combo = 0;
+  maxCombo = 0;
+  currentEntry = null;
   dropInterval = speedFor(level);
   ignoreRepeat = true;
   dropAccum = 0;
@@ -331,6 +447,8 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
+  // en la pantalla de inicio y al escribir el nombre no hay controles de juego
+  if (!started || e.target === nameInput) return;
   if (e.code === 'KeyP' || e.code === 'Escape') {
     if (e.ctrlKey || e.metaKey || e.altKey) return; // atajos del navegador
     e.preventDefault();
@@ -370,7 +488,40 @@ document.addEventListener('keydown', e => {
   updateHUD();
 });
 
-restartBtn.addEventListener('click', init);
+restartBtn.addEventListener('click', () => {
+  restartBtn.blur(); // evita que Space active el botón durante la partida
+  init();
+});
+
+// el nombre se guarda según se escribe: no se pierde al reiniciar sin pulsar Guardar
+nameInput.addEventListener('input', () => {
+  if (!currentEntry) return;
+  currentEntry.name = cleanName(nameInput.value);
+  saveRecords();
+  renderRecords();
+});
+
+// si Space seguía pulsado (caída) al terminar la partida, no llenar el campo
+nameInput.addEventListener('keydown', e => {
+  if (e.repeat && e.code === 'Space') e.preventDefault();
+});
+
+nameForm.addEventListener('submit', e => {
+  e.preventDefault();
+  nameForm.classList.add('hidden');
+});
+
+resetRecordsBtn.addEventListener('click', () => {
+  resetRecordsBtn.blur();
+  if (!confirm('¿Borrar todos los récords?')) return;
+  records = emptyRecords();
+  currentEntry = null;
+  saveRecords();
+  overlayHighlight.classList.add('hidden');
+  nameForm.classList.add('hidden');
+  renderRecords();
+});
+
 resumeBtn.addEventListener('click', togglePause);
 controlsBtn.addEventListener('click', () => {
   setControlsVisible(pauseControls.classList.contains('hidden'));
@@ -383,4 +534,4 @@ themeToggle.addEventListener('click', () => {
 
 applyTheme('dark');
 
-init();
+showOverlay('RÉCORDS', '', { button: 'Jugar' });
