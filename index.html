@@ -5,22 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tetris</title>
   <link rel="stylesheet" href="style.css" />
-  <link rel="stylesheet" href="skins.css" />
-  <link rel="stylesheet" href="records.css" />
-  <link rel="stylesheet" href="pause.css" />
 </head>
 <body>
   <button id="theme-toggle" class="theme-toggle" role="switch" aria-checked="false" aria-label="Modo claro" tabindex="-1">
     <span id="theme-label">Oscuro</span><span class="track"></span>
   </button>
-
-  <!-- selector de skin (skins.js): fuera de .wrapper para que los overlays no lo tapen -->
-  <div id="skin-section" class="skin-section">
-    <button type="button" class="skin-option" data-skin-option="retro" aria-pressed="false" tabindex="-1">Retro</button>
-    <button type="button" class="skin-option" data-skin-option="neon" aria-pressed="false" tabindex="-1">Neon</button>
-    <button type="button" class="skin-option" data-skin-option="pastel" aria-pressed="false" tabindex="-1">Pastel</button>
-    <button type="button" class="skin-option" data-skin-option="pixel" aria-pressed="false" tabindex="-1">Pixel art</button>
-  </div>
 
   <h1 class="title">TETRIS</h1>
 
@@ -54,7 +43,7 @@
             <li><kbd>↑</kbd> rotar</li>
             <li><kbd>↓</kbd> bajar</li>
             <li><kbd>Space</kbd> caída</li>
-            <li><kbd>P</kbd><kbd>Esc</kbd> pausa</li>
+            <li><kbd>P</kbd> pausa</li>
           </ul>
         </div>
       </aside>
@@ -62,66 +51,13 @@
 
     <div id="overlay" class="overlay hidden">
       <div class="overlay-box">
-        <p id="overlay-title" class="overlay-title">GAME OVER</p>
+        <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
-        <!-- records al terminar (records.js) -->
-        <div id="gameover-records">
-          <p id="records-mensaje" role="status"></p>
-          <form id="records-form" hidden>
-            <input id="records-nombre" type="text" maxlength="12" placeholder="Tu nombre" aria-label="Nombre del jugador" autocomplete="off" />
-            <button type="submit" class="btn">Guardar</button>
-          </form>
-          <div class="records-vista"></div>
-          <button type="button" class="records-reset">Borrar records</button>
-        </div>
-        <!-- fin records -->
-        <button id="restart-btn" class="btn">Reiniciar</button>
-      </div>
-    </div>
-
-    <!-- menú de pausa (pause.js) -->
-    <div id="pause-overlay" class="overlay hidden">
-      <div class="overlay-box">
-        <p class="overlay-title">PAUSA</p>
-        <div id="pause-main" class="pause-view">
-          <button id="pause-resume-btn" class="btn" type="button">Reanudar</button>
-          <button id="pause-restart-btn" class="btn" type="button">Reiniciar</button>
-          <button id="pause-controls-btn" class="btn" type="button">Ver controles</button>
-          <label class="pause-level">Nivel inicial
-            <select id="pause-level" autocomplete="off" aria-describedby="pause-level-hint">
-              <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option>
-            </select>
-          </label>
-          <p id="pause-level-hint" class="pause-hint">Se aplica en la próxima partida</p>
-        </div>
-        <div id="pause-controls" class="pause-view" hidden>
-          <ul class="pause-keys">
-            <li><kbd>←</kbd><kbd>→</kbd> mover</li>
-            <li><kbd>↑</kbd><kbd>X</kbd> rotar</li>
-            <li><kbd>↓</kbd> bajar</li>
-            <li><kbd>Space</kbd> caída</li>
-            <li><kbd>P</kbd><kbd>Esc</kbd> pausa / reanudar</li>
-          </ul>
-          <button id="pause-back-btn" class="btn" type="button">Volver</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- pantalla de inicio (records.js) -->
-    <div id="start-screen" class="overlay hidden">
-      <div class="overlay-box">
-        <p class="overlay-title">RECORDS</p>
-        <div class="records-vista"></div>
-        <button type="button" id="play-btn" class="btn">Jugar</button>
-        <button type="button" class="records-reset">Borrar records</button>
+        <button id="restart-btn">Reiniciar</button>
       </div>
     </div>
   </div>
 
   <script src="game.js"></script>
-  <script src="skins.js"></script>
-  <script src="records.js"></script>
-  <script src="pause.js"></script>
-  <script>boot();</script>
 </body>
 </html>
