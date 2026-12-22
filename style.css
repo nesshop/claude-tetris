@@ -239,3 +239,156 @@ kbd {
 .theme-toggle[aria-checked="true"] .track::after {
   transform: translateX(18px);
 }
+
+/* ---- Selector de skin ---- */
+.skin-picker {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.skin-picker select {
+  background: var(--kbd-bg);
+  color: var(--text);
+  border: 1px solid var(--kbd-border);
+  border-radius: 4px;
+  padding: 3px 6px;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* ---- Skin Neon (siempre oscura: se oculta el toggle de tema) ---- */
+:root[data-skin="neon"] {
+  --bg: #000000;
+  --text: #e8faff;
+  --accent: #00f0ff;
+  --accent-hover: #7df8ff;
+  --btn-text: #000000;
+  --danger: #ff2bd6;
+  --border: #00f0ff;
+  --board-bg: #000000;
+  --grid: #10202a;
+  --shadow: rgba(0, 240, 255, 0.45);
+  --label: #d400ff;
+  --muted: #8fb8c4;
+  --kbd-bg: #05080c;
+  --kbd-border: #00f0ff;
+  --kbd-text: #00f0ff;
+  --overlay-bg: rgba(0, 0, 0, 0.75);
+}
+
+:root[data-skin="neon"] .theme-toggle {
+  visibility: hidden;
+}
+
+:root[data-skin="neon"] :is(.title, .value, #overlay-title) {
+  text-shadow: 0 0 8px currentColor, 0 0 18px currentColor;
+}
+
+:root[data-skin="neon"] :is(#next-canvas, #restart-btn) {
+  box-shadow: 0 0 12px var(--shadow);
+}
+
+/* ---- Skin Pastel ---- */
+:root[data-skin="pastel"] {
+  --bg: #2e2a3b;
+  --text: #f6eefb;
+  --accent: #d7bde9;
+  --accent-hover: #e8d6f4;
+  --btn-text: #2e2a3b;
+  --danger: #f7b7b7;
+  --border: #5a5272;
+  --board-bg: #383347;
+  --grid: #443e56;
+  --shadow: rgba(20, 15, 35, 0.4);
+  --label: #b9aecd;
+  --muted: #cfc6df;
+  --kbd-bg: #443e56;
+  --kbd-border: #6a6186;
+  --kbd-text: #f6eefb;
+  --overlay-bg: rgba(46, 42, 59, 0.75);
+}
+
+:root[data-skin="pastel"][data-theme="light"] {
+  --bg: #fdf6f0;
+  --text: #5a4e66;
+  --accent: #9d7cc1;
+  --accent-hover: #b598d4;
+  --btn-text: #ffffff;
+  --danger: #d9737f;
+  --border: #ecd9e4;
+  --board-bg: #fffbfd;
+  --grid: #f4e8f0;
+  --shadow: rgba(160, 110, 160, 0.2);
+  --label: #9a86a8;
+  --muted: #7d6e8a;
+  --kbd-bg: #f6e9f4;
+  --kbd-border: #e2cbe0;
+  --kbd-text: #5a4e66;
+  --overlay-bg: rgba(253, 246, 240, 0.8);
+}
+
+:root[data-skin="pastel"] :is(#board, #next-canvas, .overlay) {
+  border-radius: 16px;
+}
+
+:root[data-skin="pastel"] :is(#restart-btn, .skin-picker select, kbd) {
+  border-radius: 999px;
+}
+
+/* ---- Skin Pixel art ---- */
+:root[data-skin="pixel"] {
+  --bg: #1d2b53;
+  --text: #fff1e8;
+  --accent: #ffcc27;
+  --accent-hover: #ffe27a;
+  --btn-text: #1d2b53;
+  --danger: #ff5c77;
+  --border: #5f6fa8;
+  --board-bg: #0e1630;
+  --grid: #1a2547;
+  --shadow: rgba(0, 0, 0, 0.5);
+  --label: #9aa8d8;
+  --muted: #c2c3c7;
+  --kbd-bg: #2b3a6b;
+  --kbd-border: #5f6fa8;
+  --kbd-text: #fff1e8;
+  --overlay-bg: rgba(14, 22, 48, 0.8);
+}
+
+:root[data-skin="pixel"][data-theme="light"] {
+  --bg: #fff1e8;
+  --text: #1d2b53;
+  --accent: #b0305c;
+  --accent-hover: #d0457a;
+  --btn-text: #ffffff;
+  --danger: #c4163c;
+  --border: #1d2b53;
+  --board-bg: #ffffff;
+  --grid: #eaddd5;
+  --shadow: rgba(29, 43, 83, 0.3);
+  --label: #5f574f;
+  --muted: #5f574f;
+  --kbd-bg: #f2dfd3;
+  --kbd-border: #1d2b53;
+  --kbd-text: #1d2b53;
+  --overlay-bg: rgba(255, 241, 232, 0.8);
+}
+
+:root[data-skin="pixel"] :is(body, kbd, #restart-btn, .skin-picker select) {
+  font-family: 'Courier New', Courier, monospace;
+}
+
+:root[data-skin="pixel"] :is(#board, #next-canvas, .overlay, #restart-btn, .skin-picker select, kbd) {
+  border-radius: 0;
+}
+
+:root[data-skin="pixel"] :is(#board, #next-canvas) {
+  border-width: 4px;
+  box-shadow: 6px 6px 0 var(--shadow);
+}
