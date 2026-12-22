@@ -208,6 +208,9 @@ function draw() {
     for (let c = 0; c < COLS; c++)
       drawBlock(ctx, c, r, board[r][c], BLOCK);
 
+  // en game over la pieza nueva se solapa con el tablero: no dibujarla
+  if (gameOver) return;
+
   // ghost
   const gy = ghostY();
   for (let r = 0; r < current.shape.length; r++)
@@ -235,6 +238,7 @@ function drawNext() {
 function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
+  draw(); // tablero final (en caída dura no habría otro repintado)
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
@@ -264,6 +268,8 @@ function loop(ts) {
       current.y++;
     } else {
       lockPiece();
+      // endGame() no puede cancelar el frame en curso: cortar aquí
+      if (gameOver) return;
     }
   }
   draw();
