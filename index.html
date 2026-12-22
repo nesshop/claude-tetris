@@ -5,11 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tetris</title>
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="skins.css" />
+  <link rel="stylesheet" href="records.css" />
+  <link rel="stylesheet" href="pause.css" />
 </head>
 <body>
   <button id="theme-toggle" class="theme-toggle" role="switch" aria-checked="false" aria-label="Modo claro" tabindex="-1">
     <span id="theme-label">Oscuro</span><span class="track"></span>
   </button>
+
+  <!-- selector de skin (skins.js): fuera de .wrapper para que los overlays no lo tapen -->
+  <div id="skin-section" class="skin-section"></div>
 
   <h1 class="title">TETRIS</h1>
 
@@ -43,7 +49,7 @@
             <li><kbd>↑</kbd> rotar</li>
             <li><kbd>↓</kbd> bajar</li>
             <li><kbd>Space</kbd> caída</li>
-            <li><kbd>P</kbd> pausa</li>
+            <li><kbd>P</kbd><kbd>Esc</kbd> pausa</li>
           </ul>
         </div>
       </aside>
@@ -51,13 +57,31 @@
 
     <div id="overlay" class="overlay hidden">
       <div class="overlay-box">
-        <p id="overlay-title">GAME OVER</p>
+        <p id="overlay-title" class="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
-        <button id="restart-btn">Reiniciar</button>
+        <!-- records al terminar (records.js) -->
+        <div id="gameover-records"></div>
+        <!-- fin records -->
+        <button id="restart-btn" class="btn">Reiniciar</button>
       </div>
     </div>
+
+    <!-- menú de pausa (pause.js) -->
+    <div id="pause-overlay" class="overlay hidden">
+      <div class="overlay-box">
+        <p class="overlay-title">PAUSA</p>
+        <button id="pause-restart-btn" class="btn">Reiniciar</button>
+      </div>
+    </div>
+
+    <!-- pantalla de inicio (records.js) -->
+    <div id="start-screen" class="overlay hidden"></div>
   </div>
 
   <script src="game.js"></script>
+  <script src="skins.js"></script>
+  <script src="records.js"></script>
+  <script src="pause.js"></script>
+  <script>boot();</script>
 </body>
 </html>

@@ -41,6 +41,23 @@ const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeToggle = document.getElementById('theme-toggle');
 const themeLabel = document.getElementById('theme-label');
+const pauseOverlay = document.getElementById('pause-overlay');
+
+// ---- Puntos de extensión (skins.js, records.js, pause.js) ----
+// Eventos: init, lock ({ cleared }), gameover, pause, resume, theme
+const hooks = {};
+
+function on(event, fn) {
+  (hooks[event] ||= []).push(fn);
+}
+
+function emit(event, data) {
+  (hooks[event] || []).forEach(fn => fn(data));
+}
+
+// paleta y pintado de bloques activos; un skin puede reemplazarlos
+let colors = COLORS;
+let paintBlock = paintRetro;
 
 let gridColor = '#22222e';
 
@@ -51,10 +68,23 @@ function applyTheme(theme) {
   themeToggle.setAttribute('aria-checked', String(light));
   themeLabel.textContent = light ? 'Claro' : 'Oscuro';
   // repintar aunque el juego esté en pausa o terminado
-  if (current) draw();
+  redraw();
+  emit('theme', theme);
+}
+
+function redraw() {
+  if (!current) return;
+  draw();
+  drawNext();
 }
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let started = false;  // false hasta la primera partida
+let startLevel = 1;   // nivel de la próxima partida
+
+function intervalFor(lvl) {
+  return Math.max(100, 1000 - (lvl - 1) * 90);
+}
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -120,10 +150,11 @@ function clearLines() {
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
-    level = Math.floor(lines / 10) + 1;
-    dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+    level = startLevel + Math.floor(lines / 10);
+    dropInterval = intervalFor(level);
     updateHUD();
   }
+  return cleared;
 }
 
 function ghostY() {
@@ -151,7 +182,8 @@ function softDrop() {
 
 function lockPiece() {
   merge();
-  clearLines();
+  const cleared = clearLines();
+  emit('lock', { cleared });
   spawn();
 }
 
@@ -172,14 +204,18 @@ function updateHUD() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
   context.globalAlpha = alpha ?? 1;
+  paintBlock(context, x * size, y * size, size, colors[colorIndex]);
+  context.globalAlpha = 1;
+}
+
+// px, py: esquina superior izquierda de la celda, en píxeles
+function paintRetro(context, px, py, size, color) {
   context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
+  context.fillRect(px + 1, py + 1, size - 2, size - 2);
   // highlight
   context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-  context.globalAlpha = 1;
+  context.fillRect(px + 1, py + 1, size - 2, 4);
 }
 
 function drawGrid() {
@@ -242,19 +278,21 @@ function endGame() {
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
+  emit('gameover');
 }
 
 function togglePause() {
-  if (gameOver) return;
+  if (!started || gameOver) return;
   paused = !paused;
   if (!paused) {
+    pauseOverlay.classList.add('hidden');
+    emit('resume');
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
+    pauseOverlay.classList.remove('hidden');
+    emit('pause');
   }
 }
 
@@ -280,23 +318,31 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  level = startLevel;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  started = true;
+  dropInterval = intervalFor(level);
   dropAccum = 0;
   lastTime = performance.now();
   next = randomPiece();
   spawn();
   updateHUD();
   overlay.classList.add('hidden');
+  pauseOverlay.classList.add('hidden');
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
+  emit('init');
 }
 
 document.addEventListener('keydown', e => {
-  if (e.code === 'KeyP') { togglePause(); return; }
-  if (paused || gameOver) return;
+  // no robar teclas a los campos de formulario (Escape sí pausa)
+  if (e.code !== 'Escape' && e.target.matches?.('input, select, textarea')) return;
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    if (!e.repeat) togglePause();
+    return;
+  }
+  if (!started || paused || gameOver) return;
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
@@ -328,4 +374,12 @@ themeToggle.addEventListener('click', () => {
 
 applyTheme('dark');
 
-init();
+// lo llama index.html cuando ya cargaron todos los scripts
+function boot() {
+  if (typeof showStartScreen === 'function') {
+    drawGrid();
+    showStartScreen();
+  } else {
+    init();
+  }
+}

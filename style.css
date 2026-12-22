@@ -168,7 +168,7 @@ kbd {
   align-items: center;
 }
 
-#overlay-title {
+.overlay-title {
   font-size: 28px;
   font-weight: 800;
   letter-spacing: 4px;
@@ -181,7 +181,7 @@ kbd {
   color: var(--accent);
 }
 
-#restart-btn {
+.btn {
   margin-top: 8px;
   background: var(--accent);
   color: var(--btn-text);
@@ -195,7 +195,7 @@ kbd {
   transition: background 0.15s;
 }
 
-#restart-btn:hover {
+.btn:hover {
   background: var(--accent-hover);
 }
 
