@@ -1,1 +1,61 @@
 /* Menú de pausa */
+.pause-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 220px;
+}
+
+.pause-view[hidden] {
+  display: none;
+}
+
+.pause-view .btn {
+  width: 100%;
+}
+
+.pause-level {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.pause-level select {
+  background: var(--kbd-bg);
+  color: var(--text);
+  border: 1px solid var(--kbd-border);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pause-hint {
+  margin-top: -6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.pause-keys {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text);
+  text-align: left;
+}
+
+.pause-keys kbd {
+  margin-right: 4px;
+}
+
+#pause-overlay :focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
