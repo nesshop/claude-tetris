@@ -33,6 +33,25 @@ const MAX_RECORDS = 5;
 const MAX_NAME = 12;
 const DEFAULT_NAME = 'Anónimo';
 
+// Cada skin define su paleta (mismos índices que PIECES) y cómo pintar un bloque.
+// El resto de la apariencia (fondo, paneles, rejilla) va en style.css con [data-skin].
+const SKINS = {
+  retro: { colors: COLORS, paint: paintRetro },
+  neon: {
+    colors: [null, '#00f0ff', '#fff200', '#d400ff', '#39ff14', '#ff1744', '#2979ff', '#ff9100'],
+    paint: paintNeon,
+  },
+  pastel: {
+    colors: [null, '#a8e6ef', '#fdeaa7', '#d7bde9', '#bfe6c3', '#f7b7b7', '#b9d3f7', '#fdd3a8'],
+    paint: paintPastel,
+  },
+  pixel: {
+    colors: [null, '#29adff', '#ffcc27', '#a35bc9', '#00b543', '#e8304f', '#5a6fd6', '#f28a1e'],
+    paint: paintPixel,
+  },
+};
+const SKIN_KEY = 'tetris-skin';
+
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
 const nextCanvas = document.getElementById('next-canvas');
@@ -58,17 +77,49 @@ const recordsPanel = document.getElementById('records');
 const recordsList = document.getElementById('records-list');
 const recordsStats = document.getElementById('records-stats');
 const resetRecordsBtn = document.getElementById('reset-records-btn');
+const skinSelect = document.getElementById('skin-select');
 
 let gridColor = '#22222e';
+let skin = SKINS.retro;
+
+// Relee los colores de CSS y repinta, aunque el juego esté en pausa o terminado
+function repaint() {
+  gridColor = getComputedStyle(document.documentElement).getPropertyValue('--grid').trim() || gridColor;
+  if (!current) return;
+  draw();
+  drawNext();
+}
+
+function loadSkin() {
+  try {
+    return localStorage.getItem(SKIN_KEY);
+  } catch {
+    return null; // almacenamiento bloqueado
+  }
+}
+
+function saveSkin(name) {
+  try {
+    localStorage.setItem(SKIN_KEY, name);
+  } catch {
+    // sin persistencia: la skin vale solo para esta sesión
+  }
+}
+
+function applySkin(name) {
+  if (!Object.prototype.hasOwnProperty.call(SKINS, name)) name = 'retro';
+  skin = SKINS[name];
+  document.documentElement.dataset.skin = name;
+  skinSelect.value = name;
+  repaint();
+}
 
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
-  gridColor = getComputedStyle(document.documentElement).getPropertyValue('--grid').trim() || gridColor;
   const light = theme === 'light';
   themeToggle.setAttribute('aria-checked', String(light));
   themeLabel.textContent = light ? 'Claro' : 'Oscuro';
-  // repintar aunque el juego esté en pausa o terminado
-  if (current) draw();
+  repaint();
 }
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
@@ -299,14 +350,77 @@ function updateHUD() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
+  // save/restore evita que shadowBlur o globalAlpha se filtren a otros dibujos
+  context.save();
   context.globalAlpha = alpha ?? 1;
+  skin.paint(context, x * size, y * size, size, skin.colors[colorIndex]);
+  context.restore();
+}
+
+function paintRetro(context, px, py, size, color) {
   context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
+  context.fillRect(px + 1, py + 1, size - 2, size - 2);
   // highlight
   context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-  context.globalAlpha = 1;
+  context.fillRect(px + 1, py + 1, size - 2, 4);
+}
+
+function paintNeon(context, px, py, size, color) {
+  context.shadowColor = color;
+  context.shadowBlur = 14;
+  context.strokeStyle = color;
+  context.lineWidth = 2;
+  context.strokeRect(px + 3, py + 3, size - 6, size - 6);
+  // relleno tenue para que el interior no quede hueco
+  context.shadowBlur = 0;
+  context.globalAlpha *= 0.3;
+  context.fillStyle = color;
+  context.fillRect(px + 4, py + 4, size - 8, size - 8);
+}
+
+// Rectángulo redondeado trazado a mano (sin depender de ctx.roundRect)
+function roundedPath(context, x, y, w, h, r) {
+  context.beginPath();
+  context.moveTo(x + r, y);
+  context.lineTo(x + w - r, y);
+  context.quadraticCurveTo(x + w, y, x + w, y + r);
+  context.lineTo(x + w, y + h - r);
+  context.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  context.lineTo(x + r, y + h);
+  context.quadraticCurveTo(x, y + h, x, y + h - r);
+  context.lineTo(x, y + r);
+  context.quadraticCurveTo(x, y, x + r, y);
+  context.closePath();
+}
+
+function paintPastel(context, px, py, size, color) {
+  context.fillStyle = color;
+  roundedPath(context, px + 1.5, py + 1.5, size - 3, size - 3, size * 0.3);
+  context.fill();
+  // brillo suave
+  context.fillStyle = 'rgba(255,255,255,0.45)';
+  roundedPath(context, px + 6, py + 4, size - 12, size * 0.2, size * 0.1);
+  context.fill();
+}
+
+// Textura sobre una rejilla de 10×10 "píxeles": [columna, fila] de cada mota
+const PIXEL_LIGHT = [[2,2],[3,2],[2,3],[5,4],[4,6]];
+const PIXEL_DARK = [[6,3],[7,5],[3,5],[5,7],[7,7],[2,7]];
+
+function paintPixel(context, px, py, size, color) {
+  const u = size / 10;
+  const dot = (c, r, w, h) => context.fillRect(px + c * u, py + r * u, w * u, h * u);
+  context.fillStyle = color;
+  dot(0, 0, 10, 10);
+  // bisel claro arriba/izquierda, oscuro abajo/derecha
+  context.fillStyle = 'rgba(255,255,255,0.4)';
+  dot(0, 0, 9, 1);
+  dot(0, 1, 1, 8);
+  PIXEL_LIGHT.forEach(([c, r]) => dot(c, r, 1, 1));
+  context.fillStyle = 'rgba(0,0,0,0.35)';
+  dot(1, 9, 9, 1);
+  dot(9, 1, 1, 8);
+  PIXEL_DARK.forEach(([c, r]) => dot(c, r, 1, 1));
 }
 
 function drawGrid() {
@@ -532,6 +646,21 @@ themeToggle.addEventListener('click', () => {
   themeToggle.blur(); // evita que Space active el botón durante la partida
 });
 
+// Teclas del juego con el selector enfocado: no deben cambiar la skin
+skinSelect.addEventListener('keydown', e => {
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyP', 'KeyX'].includes(e.code)) {
+    e.preventDefault();
+    skinSelect.blur();
+  }
+});
+
+skinSelect.addEventListener('change', () => {
+  applySkin(skinSelect.value);
+  saveSkin(skinSelect.value);
+  skinSelect.blur();
+});
+
 applyTheme('dark');
+applySkin(loadSkin());
 
 showOverlay('RÉCORDS', '', { button: 'Jugar' });

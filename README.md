@@ -43,6 +43,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Menú de pausa** (reanudar, reiniciar, controles, nivel inicial) y **Game Over** con opción de reinicio.
 - **Pantalla de inicio** y **tabla de récords local** (`localStorage`): top 5 con nombre, mejor combo (piezas consecutivas que limpian líneas), máximo de líneas en una partida y botón para borrarlos.
+- **Skins** seleccionables (Retro, Neon, Pastel y Pixel art), aplicadas al instante y guardadas en `localStorage`. Retro, Pastel y Pixel art admiten modo claro y oscuro; Neon es siempre oscura.
 
 ---
 
@@ -178,7 +179,8 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 7 colores             |
+| `COLORS`       | Paleta de la skin Retro por tipo de pieza | 7 colores            |
+| `SKINS`        | Paleta y función de dibujo de cada skin  | 4 skins               |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 
